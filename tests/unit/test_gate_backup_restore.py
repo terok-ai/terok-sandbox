@@ -16,6 +16,7 @@ from pathlib import Path
 
 import pytest
 
+from terok_sandbox.gate import mirror
 from terok_sandbox.gate.hooks import hooks_dir_for, install_hooks
 from terok_sandbox.gate.mirror import _BACKUP_PREFIX, GitGate
 
@@ -132,6 +133,23 @@ class TestRestoreBackup:
         assert again["error"] is None
         assert again["previous_backup_ref"] is None
         assert gate.branch_heads()["feat/x"] == old
+
+    def test_refused_safety_backup_refuses_the_restore(
+        self, gate_env, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The safety backup and the branch move happen together or not at all."""
+        gate, hooks_dir, work = gate_env
+        _old, new = _force_pushed_branch(gate, hooks_dir, work)
+        (entry,) = gate.list_backups()
+        # A name below an existing backup ref is one git must refuse.
+        monkeypatch.setattr(mirror, "_backup_ref", lambda branch, sha: f"{entry['ref']}/blocked")
+
+        result = gate.restore_backup(entry["ref"])
+
+        assert result["error"] is not None
+        assert result["error"].startswith("restore refused — ")
+        assert gate.branch_heads()["feat/x"] == new
+        assert gate.list_backups() == [entry]
 
     def test_restore_rejects_non_backup_ref(self, gate_env) -> None:
         gate, _hooks_dir, _work = gate_env

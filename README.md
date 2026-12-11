@@ -25,9 +25,10 @@ a gated git server, and an egress firewall.
 - **Credential vault** — long-lived secrets stay in an encrypted database on the host.
   The container receives short-lived phantom tokens and never sees the real credentials.
 - **Per-task git gate** — a token-authenticated HTTP mirror of an arbitrary
-  upstream *git* repository. Tasks clone and push through the gate, and
-  the gate forwards to upstream automatically (online mode) or after
-  operator review (gatekeeping mode).
+  upstream *git* repository. Tasks clone from the gate, and push to it when
+  the operator reviews their work before publishing it upstream. The gate
+  itself never pushes to upstream, and it is no network barrier: a task
+  that holds credentials for the upstream can still reach it.
 - **Shield firewall** — installs the [terok-shield](https://github.com/terok-ai/terok-shield) OCI hooks at setup time and drives the firewall at runtime.
 - **Clearance in-supervisor** — each container's supervisor hosts the
   [terok-clearance](https://github.com/terok-ai/terok-clearance) hub, verdict server, and desktop notifier, so the operator can authorise blocked outbound connections live.

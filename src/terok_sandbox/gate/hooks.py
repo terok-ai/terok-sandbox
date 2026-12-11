@@ -20,7 +20,7 @@ One hook is installed, ``post-receive``, and it does two things:
   sync model uses, so ``list_backups()`` / ``prune_backups()`` cover both
   sides with one retention policy.  A backup is a ref, not a copy: the
   objects it pins arrived with the original push and are already
-  reflog-retained, so the net-new storage is the ref file itself.
+  stored, so the net-new storage is the ref file itself.
 - **Writes the push marker.**  Every push overwrites
   ``$GIT_DIR/terok-push-marker`` with a timestamp and the updated refs,
   so the host can watch one file's mtime instead of polling refs.
@@ -31,8 +31,9 @@ that window, so the backup ref cannot be written there.  By
 ``post-receive`` the quarantine is over — and the old tips being backed
 up predate the push anyway.  The cost is that a failed backup can only
 warn (the push is already accepted), not reject; the warning goes to the
-agent's push output and into the marker file, and the always-on reflog
-remains the last-resort trail.
+agent's push output and into the marker file.  After a force-push the
+always-on reflog still holds the old tip; a deleted branch takes its
+reflog along, so the warning names the full sha of the lost tip.
 
 Identity needs no plumbing at all: only agent pushes traverse the HTTP
 server, so everything these hooks see is agent-side by construction.
@@ -121,9 +122,13 @@ def main() -> int:
             print("gate: saved " + ref, file=sys.stderr)
             notes.append("backed-up " + ref)
         else:
+            trail = (
+                "the deleted branch took its reflog along"
+                if new == ZERO
+                else "the old tip remains in the reflog only"
+            )
             print(
-                "gate: WARNING could not back up " + branch + " (" + old[:12] + ") "
-                "- old tip remains in the reflog only",
+                "gate: WARNING could not back up " + branch + " (" + old + ") - " + trail,
                 file=sys.stderr,
             )
             notes.append("backup-FAILED " + branch + " " + old)

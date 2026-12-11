@@ -17,9 +17,10 @@ a gated git server, and egress firewall.
   for the real value at the moment of use, scoped per route, audited
   per request.
 - **Per-task git gate** — a token-authenticated HTTP mirror of the
-  upstream repository.  Tasks clone and push only through the gate;
-  the operator chooses whether the gate forwards to upstream
-  automatically or only on human review.
+  upstream repository.  Tasks clone from the gate, and push to it when
+  the operator reviews their work before publishing it upstream.  The
+  gate itself never pushes to upstream, and it is no network barrier: a
+  task that holds credentials for the upstream can still reach it.
 - **Shield install + drive** — a thin adapter that installs the
   terok-shield OCI hooks at setup time and drives the firewall at
   runtime (allow / deny / up / down).
