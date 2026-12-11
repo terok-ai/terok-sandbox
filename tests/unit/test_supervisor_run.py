@@ -296,13 +296,15 @@ class TestTerminateChildren:
     @pytest.mark.asyncio
     async def test_shared_grace_window_not_per_child(self) -> None:
         """All children wait within one grace window, not len(handles) × grace."""
-        procs = [_FakeProc() for _ in range(4)]
+        grace, children = 0.05, 20
+        procs = [_FakeProc() for _ in range(children)]
         for p in procs:
             p.terminate = MagicMock()  # none exit on their own
         handles = [ChildHandle(service=f"s{i}", process=p) for i, p in enumerate(procs)]
-        with patch("terok_sandbox.supervisor.main._CHILD_TERM_GRACE_S", 0.05):
-            # 4 children × 0.05s sequential would be 0.2s; one shared window is ~0.05s.
-            await asyncio.wait_for(_terminate_children(handles), timeout=0.15)
+        with patch("terok_sandbox.supervisor.main._CHILD_TERM_GRACE_S", grace):
+            # A window per child takes children × grace (1s), a shared one about grace;
+            # half the per-child time leaves a slow runner 0.45s of slack.
+            await asyncio.wait_for(_terminate_children(handles), timeout=children * grace / 2)
         for p in procs:
             p.kill.assert_called_once()
 

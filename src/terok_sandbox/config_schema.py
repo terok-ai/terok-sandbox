@@ -48,9 +48,9 @@ _BYPASS_DURATION_RE = re.compile(r"0*[1-9]\d*[smhd]")
 """Format check for ``shield.bypass_duration`` — mirrors terok-shield's own.
 
 One non-zero count and one unit, the grammar shield accepts when it arms
-the window: nft reads ``timeout 0s`` as *never*, so a zero count would be
-a window that never closes.  Spelled here because this foundation module
-may not import terok-shield; a test pins the two grammars together.
+the window: nft sends ``timeout 0s`` as no timeout at all, so a zero count
+would be a window that never closes.  Spelled here because this foundation
+module may not import terok-shield; a test pins the two grammars together.
 """
 
 _DEFAULT_BYPASS_DURATION = "5m"
