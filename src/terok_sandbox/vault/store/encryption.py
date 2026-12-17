@@ -32,6 +32,8 @@ from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from terok_util import ApiError
+
 from . import session_cache as _session_cache, systemd_creds as _systemd_creds
 from .tiers import PassphraseTier
 
@@ -58,8 +60,15 @@ _PASSPHRASE_COMMAND_TIMEOUT_S = 30.0
 _logger = logging.getLogger(__name__)
 
 
-class NoPassphraseError(RuntimeError):
-    """No SQLCipher passphrase resolved — the DB cannot be opened."""
+class NoPassphraseError(ApiError, RuntimeError):
+    """No SQLCipher passphrase resolved — the DB cannot be opened.
+
+    Programs see it as ``VaultLocked``: the vault holds the credentials,
+    and unlocking it is what makes a passphrase available.
+    """
+
+    error_name = "VaultLocked"
+    exit_code = 2
 
 
 class WrongPassphraseError(RuntimeError):

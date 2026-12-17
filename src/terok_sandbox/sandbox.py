@@ -24,6 +24,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING
 
 from terok_util import (
+    ApiError,
     podman_hosts_file_args,
     podman_userns_args,
     require_host_tool,
@@ -519,7 +520,7 @@ def _validate_annotations(annotations: Mapping[str, str]) -> Mapping[str, str]:
 # ---------------------------------------------------------------------------
 
 
-class ShieldSetupError(RuntimeError):
+class ShieldSetupError(ApiError, RuntimeError):
     """[`Sandbox.run`][terok_sandbox.sandbox.Sandbox.run] refused to launch: shield setup failed for a shielded spec.
 
     Soft-failing past shield setup would launch the container with
@@ -530,13 +531,16 @@ class ShieldSetupError(RuntimeError):
     setup altogether.
     """
 
+    exit_code = 2
+
     def __init__(self, container_name: str, cause: OSError) -> None:
         """Record the container and the failure shield setup raised."""
         self.container_name = container_name
         self.cause = cause
         super().__init__(
             f"Shield setup failed for {container_name}: {cause}. "
-            "Refusing to launch with unfiltered egress."
+            "Refusing to launch with unfiltered egress.",
+            container=container_name,
         )
 
 
