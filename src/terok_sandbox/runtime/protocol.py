@@ -188,6 +188,14 @@ class Container(Protocol):
         """Stop the container, SIGKILL after *timeout* seconds."""
         ...
 
+    def remove_stopped(self) -> None:
+        """Remove without stopping. Raise RuntimeError if the runtime refuses or fails.
+
+        The runtime must enforce the condition at removal, not rely on an
+        earlier inspection. Use an immutable container ID to pin the target.
+        """
+        ...
+
     def wait(self, timeout: float | None = None) -> int:
         """Block until the container exits; return its exit code.
 

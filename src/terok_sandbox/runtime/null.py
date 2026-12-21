@@ -167,6 +167,12 @@ class NullContainer:
         """Flip the fixture state to ``"exited"``."""
         self._runtime._container_states[self.name] = "exited"
 
+    def remove_stopped(self) -> None:
+        """Discard the fixture only when it is inactive."""
+        if self.state not in {"configured", "created", "exited", "stopped", "dead"}:
+            raise RuntimeError(f"Cannot remove {self.name!r} in state {self.state!r}")
+        self._runtime._forget_container(self.name)
+
     def wait(self, timeout: float | None = None) -> int:
         """Return the fixture exit code (default 0)."""
         return self._runtime._container_exit_codes.get(self.name, 0)
@@ -497,21 +503,24 @@ class NullRuntime:
         names = [c.name for c in containers]
         self._force_remove_calls.append(names)
         for name in names:
-            self._container_states.pop(name, None)
-            self._container_started_at.pop(name, None)
-            self._container_images.pop(name, None)
-            self._container_rw_sizes.pop(name, None)
-            self._container_ids.pop(name, None)
-            self._container_mounts.pop(name, None)
-            self._container_env.pop(name, None)
-            self._container_annotations.pop(name, None)
-            self._container_exit_codes.pop(name, None)
-            self._ready_results.pop(name, None)
-            # Drop any pre-registered exec results keyed by this container name
-            self._exec_results = {
-                key: result for key, result in self._exec_results.items() if key[0] != name
-            }
+            self._forget_container(name)
         return [ContainerRemoveResult(name=n, removed=True) for n in names]
+
+    def _forget_container(self, name: str) -> None:
+        """Clear all fixtures for a removed container."""
+        self._container_states.pop(name, None)
+        self._container_started_at.pop(name, None)
+        self._container_images.pop(name, None)
+        self._container_rw_sizes.pop(name, None)
+        self._container_ids.pop(name, None)
+        self._container_mounts.pop(name, None)
+        self._container_env.pop(name, None)
+        self._container_annotations.pop(name, None)
+        self._container_exit_codes.pop(name, None)
+        self._ready_results.pop(name, None)
+        self._exec_results = {
+            key: result for key, result in self._exec_results.items() if key[0] != name
+        }
 
     def reserve_port(self, host: str = "127.0.0.1") -> PortReservation:
         """Reserve a real host port (even null backend callers want a live port)."""

@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 import pytest
 
-from terok_sandbox import PodmanRuntime
+from terok_sandbox import NullRuntime, PodmanRuntime
 from terok_sandbox.runtime import ContainerRemoveResult
 
 
@@ -32,6 +32,47 @@ class TestContainerRemoveResult:
         """``error`` carries the human-readable reason on failure."""
         r = ContainerRemoveResult(name="c1", removed=False, error="busy")
         assert r.error == "busy"
+
+
+class TestRemoveStopped:
+    """Conditional removal must never stop a container that won a start race."""
+
+    @patch("terok_sandbox.runtime.podman.subprocess.run")
+    def test_podman_decides_at_removal(self, run) -> None:
+        """Use a single non-forcing operation, not a state probe followed by rm -f."""
+        run.return_value = subprocess.CompletedProcess([], 0)
+        PodmanRuntime().container("target-id").remove_stopped()
+        run.assert_called_once()
+        assert run.call_args.args[0] == ["podman", "rm", "--", "target-id"]
+
+    @patch("terok_sandbox.runtime.podman.subprocess.run")
+    def test_running_container_is_not_force_removed(self, run) -> None:
+        """A refusal propagates without escalating to a forced removal."""
+        run.return_value = subprocess.CompletedProcess([], 2, stderr="container is running")
+        with pytest.raises(RuntimeError, match="container is running"):
+            PodmanRuntime().container("target-id").remove_stopped()
+        run.assert_called_once()
+        assert run.call_args.args[0] == ["podman", "rm", "--", "target-id"]
+
+    @pytest.mark.parametrize("error", [FileNotFoundError(), subprocess.TimeoutExpired("rm", 1)])
+    def test_runtime_failure_aborts(self, error) -> None:
+        """An unknown removal outcome is not permission to launch a replacement."""
+        with (
+            patch("terok_sandbox.runtime.podman.subprocess.run", side_effect=error),
+            pytest.raises(RuntimeError, match="target-id"),
+        ):
+            PodmanRuntime().container("target-id").remove_stopped()
+
+    def test_null_container_must_be_stopped(self) -> None:
+        """The in-memory runtime models recovery between inspect and removal."""
+        container = NullRuntime().container("demo")
+        container.start()
+        with pytest.raises(RuntimeError, match="running"):
+            container.remove_stopped()
+        assert container.running
+        container.stop()
+        container.remove_stopped()
+        assert container.state is None
 
 
 class TestForceRemove:

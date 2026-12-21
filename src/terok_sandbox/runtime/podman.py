@@ -610,6 +610,24 @@ class PodmanContainer:
             proc.communicate(timeout=_STOP_POLL_INTERVAL)
         raise RuntimeError(f"podman stop {self.name!r} aborted: {reason}")
 
+    def remove_stopped(self) -> None:
+        """Let Podman refuse a concurrent start by never passing --force."""
+        try:
+            proc = subprocess.run(  # nosec B603 B607 - resolved podman with a single operand after --
+                ["podman", "rm", "--", self.name],
+                executable=require_host_tool("podman"),
+                check=False,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.PIPE,
+                text=True,
+                timeout=_CONTAINER_REMOVE_TIMEOUT,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise RuntimeError(f"podman rm {self.name!r} failed: {exc}") from exc
+        if proc.returncode:
+            reason = (proc.stderr or "").strip() or f"exit code {proc.returncode}"
+            raise RuntimeError(f"podman rm {self.name!r} failed: {reason}")
+
     def wait(self, timeout: float | None = None) -> int:
         """Block until the container exits; return its exit code.
 
