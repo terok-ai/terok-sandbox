@@ -429,6 +429,19 @@ class TestGetUpstreamHead:
         ):
             assert _get_upstream_head("u", "main", env={}) is None
 
+    def test_branch_upstream_lacks_answers_without_a_commit(self) -> None:
+        """``ls-remote --exit-code`` exits 2 when upstream answered but holds no such branch."""
+        with patch(
+            "terok_sandbox.gate.mirror.subprocess.run",
+            return_value=_proc(rc=2, stdout=""),
+        ):
+            info = _get_upstream_head("git@x:y/z.git", "main", env={})
+        assert info == {
+            "commit_hash": None,
+            "ref_name": "refs/heads/main",
+            "upstream_url": "git@x:y/z.git",
+        }
+
     def test_malformed_line_returns_none(self) -> None:
         with patch(
             "terok_sandbox.gate.mirror.subprocess.run",

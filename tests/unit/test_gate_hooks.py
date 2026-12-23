@@ -243,6 +243,25 @@ class TestAgentOpBackups:
         marker = (gate._gate_path / PUSH_MARKER_FILENAME).read_text()
         assert "backup-FAILED feat/x" in marker
 
+    def test_failed_backup_of_a_deleted_branch_promises_no_reflog(self, gate_env) -> None:
+        """A deleted branch takes its reflog along; the warning names the lost tip instead."""
+        gate, hooks_dir, work = gate_env
+        _git(work, "checkout", "-q", "-b", "feat/x")
+        tip = _commit(work, "a.txt", "1\n")
+        _hooked_push(work, hooks_dir, "HEAD:refs/heads/feat/x")
+
+        refs_terok = gate._gate_path / "refs" / "terok"
+        refs_terok.mkdir(parents=True, exist_ok=True)
+        blocker = refs_terok / "backup"
+        blocker.write_text("not a directory\n")
+        try:
+            stderr = _hooked_push(work, hooks_dir, ":refs/heads/feat/x")
+        finally:
+            blocker.unlink()
+
+        assert f"could not back up feat/x ({tip})" in stderr
+        assert "remains in the reflog" not in stderr
+
 
 # ---------------------------------------------------------------------------
 # Push marker + branch_heads
