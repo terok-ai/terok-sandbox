@@ -314,7 +314,7 @@ _KEY_LOCK_DIR = web.AppKey("refresh_lock_dir", Path)
 # Auth extraction helpers
 # ---------------------------------------------------------------------------
 
-_AUTH_HEADERS = ("authorization", "x-api-key", "private-token")
+_AUTH_HEADERS = ("authorization", "x-api-key", "x-goog-api-key", "private-token")
 
 # Hop-by-hop headers per RFC 7230 §6.1 — a reverse proxy MUST NOT forward
 # these.  ``Connection`` may name additional hop-by-hop headers; those are
@@ -334,7 +334,7 @@ _HOP_BY_HOP_HEADERS = frozenset(
 
 
 def _extract_phantom_token(request: web.Request) -> str | None:
-    """Extract a phantom token from Authorization or X-Api-Key headers."""
+    """Extract a phantom token from the headers clients authenticate with."""
     for header in _AUTH_HEADERS:
         value = request.headers.get(header)
         if not value:
