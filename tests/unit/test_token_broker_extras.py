@@ -382,6 +382,50 @@ class TestHandleRequestApiKeyEdges:
         assert captured["headers"].get("x-api-key") == "real-key"
         assert "Authorization" not in captured["headers"]
 
+    async def test_google_api_key_header_swaps_the_phantom(self, tmp_path: Path) -> None:
+        """Google's clients send the (phantom) key in ``x-goog-api-key``; the real one replaces it."""
+        db_path, routes_path, token = _populate_db_and_routes(
+            tmp_path,
+            cred={"type": "api_key", "key": "real-key"},
+            route={
+                "upstream": "http://localhost:1",
+                "auth_header": "x-goog-api-key",
+                "auth_prefix": "",
+            },
+        )
+        app = _build_app(
+            str(db_path),
+            str(routes_path),
+            broker_context=BrokerContext("myproj", "task-1", "default"),
+        )
+        captured: dict = {}
+
+        class _Session:
+            def request(self, method, url, *, headers, **_kwargs):
+                captured["headers"] = headers
+
+                class _Ctx:
+                    async def __aenter__(self):
+                        raise RuntimeError("forced — we only care about headers")
+
+                    async def __aexit__(self, *_exc):
+                        return False
+
+                return _Ctx()
+
+            async def close(self) -> None:
+                return None
+
+        app.on_startup.clear()
+        app[_KEY_PROXY_CLIENT] = _Session()
+        app[_KEY_REFRESH_TASK] = asyncio.create_task(asyncio.sleep(0))
+
+        async with TestClient(TestServer(app)) as client:
+            resp = await client.get("/v1beta/models", headers={"X-Goog-Api-Key": token})
+            assert resp.status == 502
+        auth = [(k, v) for k, v in captured["headers"].items() if k.lower() == "x-goog-api-key"]
+        assert auth == [("x-goog-api-key", "real-key")]
+
     async def test_api_key_missing_token_field_returns_502(self, tmp_path: Path) -> None:
         """API-key credential with neither 'token' nor 'key' → 502."""
         db_path, routes_path, token = _populate_db_and_routes(
