@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ValidationError
+from terok_util import ApiError
 
 from .paths import (
     config_root as _config_root,
@@ -47,13 +48,15 @@ from .podman_args import (
 )
 
 
-class CredentialsConfigError(RuntimeError):
+class CredentialsConfigError(ApiError, RuntimeError):
     """Global configuration prevents safe access to passphrase sources.
 
     ``config_paths`` identifies the failing file for read/parse failures,
     or the loaded global configuration sources for merged validation
     failures. Diagnostics never include configuration values.
     """
+
+    exit_code = 2
 
     def __init__(self, config_paths: tuple[Path, ...], *, uses_removed_key: bool = False) -> None:
         """Record absolute source paths and an optional fixed migration hint."""
@@ -68,7 +71,7 @@ class CredentialsConfigError(RuntimeError):
                 "\nRename credentials.use_keyring to credentials.use_desktop_keyring; "
                 "the old key is no longer supported."
             )
-        super().__init__(message)
+        super().__init__(message, config_paths=[str(path) for path in self.config_paths])
 
 
 def _validate_section[T: BaseModel](schema_cls: type[T], section: str) -> T:
