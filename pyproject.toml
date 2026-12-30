@@ -35,9 +35,9 @@ dynamic = ["version"]
 # Dependency pins follow the policy in AGENTS.md ("Dependency Pinning &
 # pyproject.toml Hygiene").  Keep the dependency list comment-free.
 dependencies = [
-    "terok-util @ https://github.com/terok-ai/terok-util/releases/download/v0.5.1a2/terok_util-0.5.1a2-py3-none-any.whl",
-    "terok-shield @ https://github.com/terok-ai/terok-shield/releases/download/v0.10.1a4/terok_shield-0.10.1a4-py3-none-any.whl",
-    "terok-clearance @ https://github.com/terok-ai/terok-clearance/releases/download/v0.8.4a3/terok_clearance-0.8.4a3-py3-none-any.whl",
+    "terok-util>=0.5.1,<0.6.0",
+    "terok-shield>=0.11.0,<0.12.0",
+    "terok-clearance>=0.9.0,<0.10.0",
     "platformdirs~=4.12",
     "aiohttp~=3.14.3",
     "cryptography>=50,<52",
@@ -103,7 +103,7 @@ allow-direct-references = true
 
 [tool.hatch.version]
 source = "vcs"
-fallback-version = "0.7.2a7"
+fallback-version = "0.8.0"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/terok_sandbox"]

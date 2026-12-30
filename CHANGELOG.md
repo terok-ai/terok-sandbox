@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.8.0 — Babel
+
+- **Breaking:** the SSH signer of a container accepts only the tokens that were issued to its own task, and signs only SSH logins and `git` signatures. `start_ssh_signer()` requires `broker_context` ([#643](https://github.com/terok-ai/terok-sandbox/pull/643)).
+- **Breaking:** over TCP, the vault proxy accepts only a token that was issued to the task. Re-create a container that reaches the vault over TCP and uses a Claude or Codex subscription login. On the Unix socket, which is the default, existing containers keep working ([#643](https://github.com/terok-ai/terok-sandbox/pull/643)).
+- **Breaking:** the shield 0.11 rules for ports, private ranges and DNS servers ([#630](https://github.com/terok-ai/terok-sandbox/pull/630), [#643](https://github.com/terok-ai/terok-sandbox/pull/643)), and the clearance 0.9 hub with one shared approval for each blocked destination ([#645](https://github.com/terok-ai/terok-sandbox/pull/645)).
+- **Breaking:** `RunSpec` no longer takes the deprecated `gpu_enabled`. Use `gpus="all"`, or name the vendors ([#649](https://github.com/terok-ai/terok-sandbox/pull/649)).
+- `Sandbox.shield_reload` applies the current policy to a running container, and `ShieldManager.rules` returns its ruleset ([#630](https://github.com/terok-ai/terok-sandbox/pull/630)).
+- `ssh serve` gives host applications SSH agent sockets from the vault. Each application has its own `@application` scope, with an optional fallback scope ([#631](https://github.com/terok-ai/terok-sandbox/pull/631)).
+- The vault proxy records each use of a credential in `credential_audit.jsonl`. It follows a redirect of a public provider to public addresses only ([#643](https://github.com/terok-ai/terok-sandbox/pull/643)).
+- `services.require_confinement: true` keeps the vault, signer, gate and clearance services from starting when the kernel cannot confine them completely (Linux 6.2 or later can). `doctor` has a row for the host ([#643](https://github.com/terok-ai/terok-sandbox/pull/643)).
+- A git gate adopts an upstream that is configured later, or that moves to another URL ([#632](https://github.com/terok-ai/terok-sandbox/pull/632)).
+- A gate sync proposes nothing for a branch that the gate holds ahead of upstream. The new reason `diverged` names a branch on which both sides moved. Each confirmed change and its backup are one transaction, and the operations of one gate run one at a time ([#636](https://github.com/terok-ai/terok-sandbox/pull/636)).
+- `RunSpec.shm_size` sets the size of `/dev/shm` ([#639](https://github.com/terok-ai/terok-sandbox/pull/639)).
+- `Container.remove_stopped()` never removes a running container ([#640](https://github.com/terok-ai/terok-sandbox/pull/640)), and `removing_id()` finds a removal that Podman did not finish ([#647](https://github.com/terok-ai/terok-sandbox/pull/647)).
+- `sqlcipher3` 0.7 is allowed beside 0.6.5. Existing credential databases open with both ([#651](https://github.com/terok-ai/terok-sandbox/pull/651)).
+- Fixes: `git+ssh://` and `ssh+git://` upstreams no longer use the SSH agent of the operator without consent ([#618](https://github.com/terok-ai/terok-sandbox/pull/618)). Launch messages do not show the gate URL with its token ([#646](https://github.com/terok-ai/terok-sandbox/pull/646)). On Alpine, the installers of the AppArmor and SELinux policies work when the install path contains a linked directory ([#650](https://github.com/terok-ai/terok-sandbox/pull/650)).
+
+**Full Changelog**: https://github.com/terok-ai/terok-sandbox/compare/v0.7.1...v0.8.0
+
 ## v0.7.1 — Twenty-Six Hours
 
 ## What's Changed
